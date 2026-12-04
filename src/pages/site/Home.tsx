@@ -8,7 +8,7 @@ import {
 import { Badge, Blob, Button, Reveal, SectionHeading, cx, ease } from '../../components/ui'
 import { TreatmentIcon } from '../../components/TreatmentIcon'
 import { IMAGES, testimonials, treatments } from '../../data/mock'
-import { clinic, doctor, mapEmbed, opds, successStories, videoTestimonials, whyUs } from '../../data/clinic'
+import { clinic, doctor, mapEmbed, mapLink, opds, successStories, videoTestimonials, whyUs } from '../../data/clinic'
 
 /* ---------- B. Hero ---------- */
 function FloatingLeaf({ className, delay = 0 }: { className: string; delay?: number }) {
@@ -26,6 +26,7 @@ function Hero() {
   const imgY = useTransform(scrollYProgress, [0, 1], ['0%', '12%'])
   const textY = useTransform(scrollYProgress, [0, 1], ['0%', '30%'])
   const words = ['Gentle,', 'natural', '&', 'effective', 'healing.']
+  const todayOpd = opds.find(o => o.dayNums.includes(new Date().getDay()))!
 
   return (
     <section ref={ref} className="relative overflow-hidden bg-forest-deep text-ivory">
@@ -79,8 +80,8 @@ function Hero() {
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.7, duration: 1, ease }}
             className="absolute -right-1 top-8 rounded-2xl bg-ivory/10 p-4 text-sm ring-1 ring-ivory/25 backdrop-blur-xl sm:right-0 lg:-right-6">
             <div className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-leaf"><span className="relative flex h-2 w-2"><span className="absolute h-2 w-2 animate-ping rounded-full bg-leaf opacity-70" /><span className="h-2 w-2 rounded-full bg-leaf" /></span>OPD today</div>
-            <div className="mt-2 font-serif text-lg">Rajnagar Chowk</div>
-            <div className="text-xs text-ivory/65">10 AM – 1:30 PM · 4 – 8:30 PM</div>
+            <div className="mt-2 font-serif text-lg">{todayOpd.name}</div>
+            <div className="text-xs text-ivory/65">{todayOpd.hours.join(' · ')}</div>
           </motion.div>
         </div>
       </div>
@@ -143,7 +144,8 @@ function Treatments() {
         </div>
         <Reveal className="mt-14 hidden h-[560px] gap-3 lg:flex">
           {treatments.map((t, i) => (
-            <motion.div key={t.slug} onMouseEnter={() => setOpen(i)} onFocus={() => setOpen(i)} animate={{ flex: open === i ? 4.2 : 1 }} transition={{ duration: 0.8, ease }}
+            <motion.div key={t.slug} tabIndex={open === i ? -1 : 0} role={open === i ? undefined : 'button'} aria-label={open === i ? undefined : `Show ${t.name}`} aria-expanded={open === i}
+              onMouseEnter={() => setOpen(i)} onFocus={() => setOpen(i)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(i) } }} animate={{ flex: open === i ? 4.2 : 1 }} transition={{ duration: 0.8, ease }}
               className="group relative min-w-0 overflow-hidden rounded-[32px]">
               <img src={t.image} alt="" className={cx('absolute inset-0 h-full w-full object-cover transition-transform duration-[1.5s]', open === i && 'scale-105')} />
               <div className={cx('absolute inset-0 transition-colors duration-700', open === i ? 'bg-gradient-to-t from-forest-deep/95 via-forest-deep/40 to-forest-deep/10' : 'bg-forest/75')} />
@@ -340,7 +342,7 @@ function Stories() {
               </AnimatePresence>
             </div>
             <div className="mt-8 flex items-center gap-3">
-              <div className="flex flex-1 gap-1.5">{testimonials.map((_, k) => <button key={k} onClick={() => setI(k)} aria-label={`Testimonial ${k + 1}`} className={cx('h-1 flex-1 rounded-full transition', k === i ? 'bg-leaf' : 'bg-ivory/15')} />)}</div>
+              <div className="flex flex-1 gap-1.5">{testimonials.map((_, k) => <button key={k} onClick={() => setI(k)} aria-label={`Testimonial ${k + 1}`} aria-current={k === i} className="group flex-1 py-3"><span className={cx('block h-1 rounded-full transition', k === i ? 'bg-leaf' : 'bg-ivory/15 group-hover:bg-ivory/30')} /></button>)}</div>
               <button onClick={() => go(-1)} aria-label="Previous" className="grid h-10 w-10 place-items-center rounded-full ring-1 ring-ivory/25 transition hover:bg-ivory hover:text-forest"><ChevronLeft className="h-4 w-4" /></button>
               <button onClick={() => go(1)} aria-label="Next" className="grid h-10 w-10 place-items-center rounded-full ring-1 ring-ivory/25 transition hover:bg-ivory hover:text-forest"><ChevronRight className="h-4 w-4" /></button>
             </div>
@@ -431,7 +433,7 @@ function Contact() {
           </div>
           <Reveal delay={0.1} className="relative min-h-[380px] overflow-hidden rounded-[32px] bg-beige ring-1 ring-charcoal/5">
             <iframe key={opd.id} title={`Map — ${opd.name}`} src={mapEmbed(opd.mapQuery)} loading="lazy" className="absolute inset-0 h-full w-full border-0 grayscale-[35%]" referrerPolicy="no-referrer-when-downgrade" />
-            <a href={clinic.maps} target="_blank" rel="noreferrer" className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-forest px-4 py-2.5 text-sm text-ivory shadow-lift">Open in Google Maps <ArrowRight className="h-4 w-4" /></a>
+            <a href={mapLink(opd)} target="_blank" rel="noreferrer" className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-forest px-4 py-2.5 text-sm text-ivory shadow-lift">Open in Google Maps <ArrowRight className="h-4 w-4" /></a>
           </Reveal>
         </div>
       </div>

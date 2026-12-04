@@ -50,6 +50,7 @@ export function PortalLayout() {
 
 /* ---------------- Overview ---------------- */
 export function PortalOverview() {
+  const toast = useToast()
   const next = upcoming[0]
   const doc = doctor
   return (
@@ -87,7 +88,7 @@ export function PortalOverview() {
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
                 <Button size="sm" to="/portal/upcoming">Manage</Button>
-                <Button size="sm" variant="outline"><CalendarDays className="h-4 w-4" />Add to calendar</Button>
+                <Button size="sm" variant="outline" onClick={() => toast.show('Added to your calendar (demo)')}><CalendarDays className="h-4 w-4" />Add to calendar</Button>
               </div>
             </div>
           </div>
@@ -171,6 +172,7 @@ export function PortalOverview() {
           </div>
         </div>
       </div>
+      {toast.node}
     </div>
   )
 }
@@ -205,7 +207,7 @@ function ApptRow({ a, actions }: { a: typeof upcoming[number]; actions?: boolean
           <Button size="sm" variant="outline" onClick={() => toast.show('Reschedule request sent')}>Reschedule</Button>
           <Button size="sm" variant="ghost" className="!text-red-700" onClick={() => setCancel(true)}>Cancel</Button>
         </div>
-      ) : <Button size="sm" variant="outline"><Download className="h-4 w-4" />Summary</Button>}
+      ) : <Button size="sm" variant="outline" onClick={() => toast.show('Visit summary downloaded (demo)')}><Download className="h-4 w-4" />Summary</Button>}
       <Modal open={cancel} onClose={() => setCancel(false)} title="Cancel appointment?">
         <p className="text-muted">Your {a.type.toLowerCase()} with {a.doctor} on {fmtDate(a.date)} at {a.time} will be cancelled. You can rebook anytime.</p>
         <div className="mt-6 flex justify-end gap-2"><Button variant="ghost" onClick={() => setCancel(false)}>Keep it</Button><Button className="!bg-red-700" onClick={() => { setCancel(false); toast.show('Appointment cancelled') }}>Yes, cancel</Button></div>
@@ -275,10 +277,11 @@ export function PortalPrescriptions() {
 
 /* ---------------- Medical history ---------------- */
 export function PortalMedical() {
+  const toast = useToast()
   const [tab, setTab] = useState<'Overview' | 'Conditions' | 'Reports'>('Overview')
   return (
     <>
-      <DashHeader title="Medical history" text="Your health record, kept securely by VitalCare (demo data)." actions={<Button size="sm" variant="outline"><Download className="h-4 w-4" />Export records</Button>} />
+      <DashHeader title="Medical history" text="Your health record, kept securely by VitalCare (demo data)." actions={<Button size="sm" variant="outline" onClick={() => toast.show('Records export prepared (demo)')}><Download className="h-4 w-4" />Export records</Button>} />
       <Tabs tabs={['Overview', 'Conditions', 'Reports'] as const} value={tab} onChange={setTab} />
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} className="mt-6">
@@ -311,12 +314,13 @@ export function PortalMedical() {
           {tab === 'Reports' && (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[['Complete Blood Count', 'Nov 02, 2026', 'PDF · 240 KB'], ['Thyroid Profile', 'Sep 10, 2026', 'PDF · 180 KB'], ['IgE Allergy Panel', 'Sep 10, 2026', 'PDF · 410 KB'], ['Skin progress photos', 'Dec 04, 2026', '6 images']].map(([n, d, s]) => (
-                <div key={n} className="card group flex items-center gap-4 p-5 transition hover:shadow-lift"><span className="grid h-12 w-12 place-items-center rounded-xl bg-beige text-forest"><FileText className="h-5 w-5" /></span><div className="min-w-0 flex-1"><div className="truncate font-medium text-forest">{n}</div><div className="text-xs text-muted">{d} · {s}</div></div><button aria-label="Download" className="grid h-9 w-9 place-items-center rounded-full ring-1 ring-charcoal/10 transition group-hover:bg-forest group-hover:text-ivory"><Download className="h-4 w-4" /></button></div>
+                <div key={n} className="card group flex items-center gap-4 p-5 transition hover:shadow-lift"><span className="grid h-12 w-12 place-items-center rounded-xl bg-beige text-forest"><FileText className="h-5 w-5" /></span><div className="min-w-0 flex-1"><div className="truncate font-medium text-forest">{n}</div><div className="text-xs text-muted">{d} · {s}</div></div><button onClick={() => toast.show(`${n} downloaded (demo)`)} aria-label={`Download ${n}`} className="grid h-9 w-9 place-items-center rounded-full ring-1 ring-charcoal/10 transition group-hover:bg-forest group-hover:text-ivory"><Download className="h-4 w-4" /></button></div>
               ))}
             </div>
           )}
         </motion.div>
       </AnimatePresence>
+      {toast.node}
     </>
   )
 }
@@ -432,10 +436,10 @@ Your follow-up with Dr. Jay Sarvaiya is due in ${fuDays}. Reply here or call +91
             </div>
             <div className="card flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
               <Phone className="h-5 w-5 text-sage" /><div className="flex-1"><div className="text-sm font-medium text-forest">WhatsApp number</div><div className="text-sm text-muted">{me.phone} · Verified</div></div>
-              <Button size="sm" variant="outline">Change number</Button>
+              <Button size="sm" variant="outline" onClick={() => toast.show('Verification code sent to new number (demo)')}>Change number</Button>
             </div>
           </motion.div>
-          <div className="flex justify-end gap-2"><Button variant="ghost">Reset</Button><Button onClick={() => toast.show('Reminder preferences saved')}>Save preferences</Button></div>
+          <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => { setEnabled(true); setPrefs({ appt: true, confirm: true, followup: true, dose: false, articles: false }); setTiming('24 hours before'); setFuDays('3 days'); toast.show('Preferences reset to defaults') }}>Reset</Button><Button onClick={() => toast.show('Reminder preferences saved')}>Save preferences</Button></div>
         </div>
         <div className="xl:sticky xl:top-24 xl:self-start">
           <div className="mb-4 text-center text-xs uppercase tracking-[0.2em] text-sage">Live preview</div>
@@ -469,7 +473,7 @@ export function PortalProfile() {
               <div><div className="font-serif text-xl text-forest">{me.age}</div><div className="text-[11px] text-muted">Age</div></div>
               <div><div className="font-serif text-xl text-forest">B+</div><div className="text-[11px] text-muted">Blood</div></div>
             </div>
-            <Button variant="outline" size="sm" className="mt-6 w-full">Change photo</Button>
+            <Button variant="outline" size="sm" className="mt-6 w-full" onClick={() => toast.show('Photo upload (demo)')}>Change photo</Button>
           </div>
         </div>
         <form onSubmit={e => { e.preventDefault(); toast.show('Profile updated') }} className="card p-6 sm:p-8">
@@ -485,7 +489,7 @@ export function PortalProfile() {
             <div><label className="label" htmlFor="p-ec">Name</label><input id="p-ec" defaultValue="Demo contact (Spouse)" className="input" /></div>
             <div><label className="label" htmlFor="p-ecp">Phone</label><input id="p-ecp" defaultValue="+91 90000 00000" className="input" /></div>
           </div>
-          <div className="mt-8 flex justify-end gap-2"><Button type="button" variant="ghost">Cancel</Button><Button>Save changes</Button></div>
+          <div className="mt-8 flex justify-end gap-2"><Button type="button" variant="ghost" onClick={e => { e.currentTarget.form?.reset(); toast.show('Changes discarded') }}>Cancel</Button><Button>Save changes</Button></div>
         </form>
       </div>
       {toast.node}

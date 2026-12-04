@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import {
   ArrowDownRight, ArrowLeft, ArrowUpRight, BarChart3, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, Check, CheckCircle2, ChevronLeft, ChevronRight,
@@ -106,11 +106,15 @@ function Kpi({ icon: I, label, value, delta, up = true, spark, prefix, suffix, d
   )
 }
 
+/** Make a clickable table row reachable and operable from the keyboard. */
+const rowProps = (fn: () => void) => ({ onClick: fn, tabIndex: 0, onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn() } } })
+
 const locIcon = (l: Appointment['location']) => l === 'Online' ? <Laptop className="h-3.5 w-3.5" /> : <MapPin className="h-3.5 w-3.5" />
 
 /* ---------- Overview ---------- */
 export function AdminDashboard() {
   const today = seedAppointments.filter(a => a.date === '2026-12-04')
+  const toast = useToast()
   const [range, setRange] = useState<'Revenue' | 'Patients'>('Revenue')
   const week = [
     { label: 'Mon', a: 6, b: 14 }, { label: 'Tue', a: 5, b: 16 }, { label: 'Wed', a: 7, b: 13 }, { label: 'Thu', a: 4, b: 17 },
@@ -119,7 +123,7 @@ export function AdminDashboard() {
   return (
     <div className="space-y-6">
       <DashHeader title={<>Good morning, <em className="text-sage">team</em>.</>} text="Here’s VitalCare today — Friday, 4 December (demo data)."
-        actions={<><Button size="sm" variant="outline"><Download className="h-4 w-4" />Export</Button><Button size="sm" to="/admin/appointments"><Plus className="h-4 w-4" />New appointment</Button></>} />
+        actions={<><Button size="sm" variant="outline" onClick={() => toast.show('Overview report exported (demo — no file saved)')}><Download className="h-4 w-4" />Export</Button><Button size="sm" to="/admin/appointments"><Plus className="h-4 w-4" />New appointment</Button></>} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <Kpi i={0} dark icon={Users} label="Total patients" value={1098} delta="4.4%" spark={patientGrowth.map(p => p.v)} />
         <Kpi i={1} icon={CalendarDays} label="Today’s appointments" value={today.length} delta="2 more" spark={[3, 5, 4, 6, 5, 7, 6]} />
@@ -207,8 +211,22 @@ export function AdminDashboard() {
           <Link to="/admin/whatsapp" className="mt-5 inline-flex items-center gap-1 text-sm text-white/80 hover:text-white">Manage automations <ArrowUpRight className="h-4 w-4" /></Link>
         </div>
       </div>
+      {toast.node}
     </div>
   )
+}
+
+/** Escape closes the drawer; focus moves into it and returns to the trigger on close. */
+function PreviewDrawer({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null
+    ref.current?.querySelector<HTMLElement>('[role="dialog"]')?.focus()
+    const k = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', k)
+    return () => { window.removeEventListener('keydown', k); prev?.focus() }
+  }, [onClose])
+  return <div ref={ref}>{children}</div>
 }
 
 /* ---------- Patients ---------- */
@@ -240,14 +258,14 @@ export function AdminPatients() {
         </div>
         <Table head={['Patient', 'Condition', 'Area', 'City', 'Last visit', 'Status', '']}>
           {list.map(p => (
-            <tr key={p.id} className="cursor-pointer transition hover:bg-ivory/70" onClick={() => setPreview(p)}>
+            <tr key={p.id} className="cursor-pointer transition hover:bg-ivory/70 focus-visible:bg-ivory" aria-label={`Preview ${p.name}`} {...rowProps(() => setPreview(p))}>
               <td className="px-5 py-3 sm:pl-6"><div className="flex items-center gap-3"><Avatar name={p.name} size={36} /><div><div className="font-medium text-forest">{p.name}</div><div className="text-xs text-muted">{p.id} · {p.age}{p.gender}</div></div></div></td>
               <td className="px-5 py-3 text-forest">{p.condition}</td>
               <td className="px-5 py-3 text-muted">{p.category}</td>
               <td className="px-5 py-3 text-muted">{p.city}</td>
               <td className="px-5 py-3 text-muted">{fmtDate(p.lastVisit)}</td>
               <td className="px-5 py-3"><Badge>{p.status}</Badge></td>
-              <td className="px-5 py-3 text-right"><span className="inline-grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-beige" aria-label="Preview"><Eye className="h-4 w-4" /></span></td>
+              <td className="px-5 py-3 text-right"><span aria-hidden className="inline-grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-beige"><Eye className="h-4 w-4" /></span></td>
             </tr>
           ))}
         </Table>
@@ -260,7 +278,8 @@ export function AdminPatients() {
         {preview && (
           <>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPreview(null)} className="fixed inset-0 z-[70] bg-charcoal/30 backdrop-blur-sm" />
-            <motion.aside role="dialog" aria-label={`${preview.name} preview`} initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ duration: 0.45, ease }} className="fixed inset-y-0 right-0 z-[75] w-full max-w-md overflow-y-auto bg-ivory p-6 shadow-lift">
+            <PreviewDrawer onClose={() => setPreview(null)}>
+            <motion.aside role="dialog" aria-modal="true" aria-label={`${preview.name} preview`} tabIndex={-1} initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ duration: 0.45, ease }} className="fixed inset-y-0 right-0 z-[75] w-full max-w-md overflow-y-auto bg-ivory p-6 shadow-lift">
               <div className="flex items-center justify-between"><span className="text-xs uppercase tracking-[0.2em] text-sage">Patient preview</span><button onClick={() => setPreview(null)} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-beige/70"><X className="h-4 w-4" /></button></div>
               <div className="mt-6 flex items-center gap-4"><Avatar name={preview.name} size={64} /><div><h3 className="text-2xl text-forest">{preview.name}</h3><p className="text-sm text-muted">{preview.id} · {preview.age} yrs · {preview.gender === 'F' ? 'Female' : 'Male'}</p></div></div>
               <div className="mt-6 grid grid-cols-2 gap-3 text-sm">
@@ -269,6 +288,7 @@ export function AdminPatients() {
               <ul className="mt-6 space-y-2 text-sm"><li className="flex items-center gap-3"><Phone className="h-4 w-4 text-sage" />{preview.phone}</li><li className="flex items-center gap-3"><Mail className="h-4 w-4 text-sage" />{preview.email}</li></ul>
               <div className="mt-8 grid gap-2"><Button to={`/admin/patients/${preview.id}`} arrow>Open full profile</Button><Button variant="outline" onClick={() => toast.show(`WhatsApp message drafted to ${preview.name} (demo)`)}><MessageCircle className="h-4 w-4" />Send WhatsApp</Button></div>
             </motion.aside>
+            </PreviewDrawer>
           </>
         )}
       </AnimatePresence>
@@ -361,7 +381,7 @@ export function AdminAppointments() {
   const update = (id: string, patch: Partial<Appointment>, msg: string) => { setList(l => l.map(a => a.id === id ? { ...a, ...patch } : a)); setDetail(d => d && d.id === id ? { ...d, ...patch } : d); toast.show(msg) }
 
   const Actions = ({ a }: { a: Appointment }) => (
-    <div className="flex flex-wrap gap-1" onClick={e => e.stopPropagation()}>
+    <div className="flex flex-wrap gap-1" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
       {a.status === 'Pending' && <>
         <button onClick={() => update(a.id, { status: 'Confirmed' }, `${a.id} approved · confirmation queued on WhatsApp`)} className="inline-flex items-center gap-1 rounded-full bg-leaf/15 px-3 py-1 text-xs text-brand hover:bg-leaf hover:text-white"><Check className="h-3 w-3" />Approve</button>
         <button onClick={() => update(a.id, { status: 'Cancelled' }, `${a.id} rejected`)} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs text-red-700 hover:bg-red-50"><X className="h-3 w-3" />Reject</button>
@@ -391,7 +411,7 @@ export function AdminAppointments() {
         </div>
         <Table head={['Patient', 'Date & time', 'Type', 'Location', 'Status', 'Actions']} min={820}>
           {shown.map(a => (
-            <tr key={a.id} onClick={() => setDetail(a)} className="cursor-pointer transition hover:bg-ivory/70">
+            <tr key={a.id} className="cursor-pointer transition hover:bg-ivory/70 focus-visible:bg-ivory" aria-label={`Details for ${a.patient}, ${a.id}`} {...rowProps(() => setDetail(a))}>
               <td className="px-5 py-3 sm:pl-6"><div className="flex items-center gap-3"><Avatar name={a.patient} size={34} /><div><div className="font-medium text-forest">{a.patient}</div><div className="text-xs text-muted">{a.id}</div></div></div></td>
               <td className="px-5 py-3"><div className="text-forest">{fmtDate(a.date)}</div><div className="text-xs text-muted">{a.time}</div></td>
               <td className="px-5 py-3 text-muted">{a.type}</td>
@@ -463,7 +483,7 @@ export function AdminCalendar() {
   const iso = (d: number) => `2026-12-${String(d).padStart(2, '0')}`
   const tone: Record<Appointment['location'], string> = { 'Rajkot OPD': 'bg-forest text-ivory', 'Paddhari OPD': 'bg-leaf text-white', Online: 'bg-sage-light text-forest' }
   const hours = ['10', '11', '12', '13', '16', '17', '18', '19', '20']
-  const weekStart = day - new Date(2026, 11, day).getDay() + 1 // Monday
+  const weekStart = day - (new Date(2026, 11, day).getDay() + 6) % 7 // Monday of the selected day's week
   const week = Array.from({ length: 7 }, (_, i) => weekStart + i).filter(d => d >= 1 && d <= 31)
   const at = (d: number, h: string) => seedAppointments.filter(e => e.date === iso(d) && e.time.slice(0, 2) === h)
   const dayName = (d: number) => new Date(2026, 11, d).toLocaleDateString('en', { weekday: 'short' })
@@ -520,8 +540,8 @@ export function AdminCalendar() {
             <div className="min-w-[700px]">
               <div className="grid grid-cols-7 border-b border-charcoal/5 text-center text-[11px] uppercase text-muted">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => <div key={d} className="py-3">{d}</div>)}</div>
               <div className="grid grid-cols-7">
-                {Array.from({ length: 35 }, (_, i) => i - 1).map(n => {
-                  const d = n + 1, valid = d >= 1 && d <= 31
+                {Array.from({ length: 35 }, (_, i) => i).map(n => {
+                  const d = n - new Date(2026, 11, 1).getDay() + 1, valid = d >= 1 && d <= 31
                   const evs = valid ? seedAppointments.filter(e => e.date === iso(d)) : []
                   return (
                     <div key={n} className={cx('min-h-28 border-b border-l border-charcoal/5 p-2', !valid && 'bg-ivory/60')}>

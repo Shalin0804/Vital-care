@@ -52,6 +52,9 @@ export const opds: Opd[] = [
   },
 ]
 
+/** Rajkot uses the clinic's verified Google listing; other OPDs fall back to an address search. */
+export const mapLink = (o: Opd) => o.id === 'rajkot' ? clinic.maps : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.mapQuery)}`
+
 export const mapEmbed = (q: string) => `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=15&output=embed`
 
 /** "Why choose" points exactly as the clinic states them. */

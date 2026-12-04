@@ -11,7 +11,7 @@ import { WhatsAppPreview } from './WhatsAppPreview'
 const STEPS = ['Concern', 'Location', 'Date & time', 'Your details'] as const
 const LOCATIONS = [
   ...opds.map(o => ({ id: o.id, name: `${o.name} OPD`, sub: o.address, days: o.days, hours: o.hours.join(' · '), dayNums: o.dayNums, online: false })),
-  { id: 'online', name: 'Online consultation', sub: 'Consult from home via video call', days: 'Monday – Sunday', hours: 'Within OPD hours', dayNums: [0, 1, 2, 3, 4, 5, 6], online: true },
+  { id: 'online', name: 'Online consultation', sub: 'Consult from home', days: 'Timing confirmed by the clinic', hours: 'demo slots shown', dayNums: [0, 1, 2, 3, 4, 5, 6], online: true },
 ]
 
 /** Multi-step appointment booking UI. Demo only — confirms locally, sends nothing. */
@@ -29,7 +29,8 @@ export default function BookingFlow({ compact = false, prefill }: { compact?: bo
   const [done, setDone] = useState(false)
 
   const loc = LOCATIONS.find(l => l.id === location)
-  const canNext = [!!concern, !!loc, !!date && !!time, form.name.trim().length > 1 && form.phone.replace(/\D/g, '').length >= 10][step]
+  const emailOk = !form.email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
+  const canNext = [!!concern, !!loc, !!date && !!time, form.name.trim().length > 1 && form.phone.replace(/\D/g, '').length >= 10 && emailOk][step]
   const go = (d: number) => { setDir(d); setStep(s => s + d) }
   const year = 2026 + Math.floor(month / 12)
   const m = month % 12
@@ -86,7 +87,7 @@ export default function BookingFlow({ compact = false, prefill }: { compact?: bo
                   <p className="mt-1 text-sm text-muted">Choose the closest area. You can share details later.</p>
                   <div className="mt-6 grid gap-3 sm:grid-cols-2">
                     {[...treatments.map(t => ({ k: t.name, d: t.conditions.slice(0, 3).join(', '), icon: t.icon })), { k: 'General consultation', d: 'Not sure? Start here.', icon: '' }].map(o => (
-                      <button key={o.k} onClick={() => setConcern(o.k)} className={cx('flex items-center gap-4 rounded-2xl p-3 text-left ring-1 transition', concern === o.k ? 'bg-forest/5 ring-2 ring-forest' : 'ring-charcoal/10 hover:ring-sage')}>
+                      <button key={o.k} aria-pressed={concern === o.k} onClick={() => setConcern(o.k)} className={cx('flex items-center gap-4 rounded-2xl p-3 text-left ring-1 transition', concern === o.k ? 'bg-forest/5 ring-2 ring-forest' : 'ring-charcoal/10 hover:ring-sage')}>
                         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-sage/15 text-forest">{o.icon ? <TreatmentIcon name={o.icon} className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}</span>
                         <div className="min-w-0 flex-1"><div className="font-medium text-forest">{o.k}</div><div className="truncate text-xs text-muted">{o.d}</div></div>
                         <span className={cx('grid h-5 w-5 shrink-0 place-items-center rounded-full ring-1', concern === o.k ? 'bg-forest text-ivory ring-forest' : 'ring-charcoal/20')}>{concern === o.k && <Check className="h-3 w-3" />}</span>
@@ -101,7 +102,7 @@ export default function BookingFlow({ compact = false, prefill }: { compact?: bo
                   <p className="mt-1 text-sm text-muted">All consultations are with {doctor.name}, {doctor.qualification}.</p>
                   <div className="mt-6 grid gap-3">
                     {LOCATIONS.map(l => (
-                      <button key={l.id} onClick={() => { setLocation(l.id); setDate(null); setTime(null) }} className={cx('flex items-start gap-4 rounded-2xl p-4 text-left ring-1 transition', location === l.id ? 'bg-forest/5 ring-2 ring-forest' : 'ring-charcoal/10 hover:ring-sage')}>
+                      <button key={l.id} aria-pressed={location === l.id} onClick={() => { setLocation(l.id); setDate(null); setTime(null) }} className={cx('flex items-start gap-4 rounded-2xl p-4 text-left ring-1 transition', location === l.id ? 'bg-forest/5 ring-2 ring-forest' : 'ring-charcoal/10 hover:ring-sage')}>
                         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-sage/15 text-forest">{l.online ? <Laptop className="h-5 w-5" /> : <MapPin className="h-5 w-5" />}</span>
                         <div className="min-w-0 flex-1">
                           <div className="font-serif text-lg text-forest">{l.name}</div>
@@ -130,7 +131,7 @@ export default function BookingFlow({ compact = false, prefill }: { compact?: bo
                       {Array.from({ length: daysIn }, (_, i) => i + 1).map(d => {
                         const off = isPast(d) || closed(d)
                         return (
-                          <button key={d} disabled={off} onClick={() => { setDate(d); setTime(null) }} aria-label={`${d} ${monthName}${off ? ', unavailable' : ''}`}
+                          <button key={d} disabled={off} aria-pressed={date === d} onClick={() => { setDate(d); setTime(null) }} aria-label={`${d} ${monthName}${off ? ', unavailable' : ''}`}
                             className={cx('aspect-square rounded-xl text-sm transition', date === d ? 'bg-forest text-ivory' : off ? 'text-charcoal/20' : 'text-forest hover:bg-beige')}>{d}</button>
                         )
                       })}
@@ -144,7 +145,7 @@ export default function BookingFlow({ compact = false, prefill }: { compact?: bo
                         <div className="text-[11px] uppercase tracking-[0.18em] text-muted">{part}</div>
                         <div className="mt-2 grid grid-cols-4 gap-2">
                           {timeSlots.filter(t => (part === 'Morning') === (+t.slice(0, 2) < 14)).map((t, i) => (
-                            <button key={t} disabled={!date || (i + (date ?? 0)) % 5 === 0} onClick={() => setTime(t)}
+                            <button key={t} disabled={!date || (i + (date ?? 0)) % 5 === 0} aria-pressed={time === t} onClick={() => setTime(t)}
                               className={cx('rounded-xl py-2.5 text-sm transition disabled:cursor-not-allowed disabled:opacity-25', time === t ? 'bg-forest text-ivory' : 'ring-1 ring-charcoal/10 hover:ring-sage')}>{t}</button>
                           ))}
                         </div>
@@ -161,7 +162,7 @@ export default function BookingFlow({ compact = false, prefill }: { compact?: bo
                   <div className="mt-6 grid gap-4 sm:grid-cols-2">
                     <div><label className="label" htmlFor="bf-name">Full name *</label><input id="bf-name" className="input" autoComplete="name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
                     <div><label className="label" htmlFor="bf-phone">WhatsApp number *</label><input id="bf-phone" className="input" inputMode="tel" autoComplete="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="+91" /></div>
-                    <div className="sm:col-span-2"><label className="label" htmlFor="bf-email">Email</label><input id="bf-email" type="email" autoComplete="email" className="input" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></div>
+                    <div className="sm:col-span-2"><label className="label" htmlFor="bf-email">Email</label><input id="bf-email" type="email" autoComplete="email" className="input" aria-invalid={!emailOk} aria-describedby={emailOk ? undefined : 'bf-email-err'} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />{!emailOk && <p id="bf-email-err" className="mt-1 text-xs text-red-700">Please enter a valid email address.</p>}</div>
                     <div className="sm:col-span-2"><label className="label" htmlFor="bf-notes">Anything we should know?</label><textarea id="bf-notes" rows={3} className="input resize-none" placeholder="Briefly describe your symptoms or history" /></div>
                     <label className="flex items-center gap-3 text-sm text-muted sm:col-span-2"><input type="checkbox" defaultChecked className="h-4 w-4 accent-[#254C3A]" />Send me WhatsApp reminders for this appointment</label>
                   </div>
