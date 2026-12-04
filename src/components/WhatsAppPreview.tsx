@@ -3,7 +3,7 @@ import { CheckCheck, ChevronLeft, MoreVertical, Phone, Video } from 'lucide-reac
 import { ease } from './ui'
 
 /** Phone-framed WhatsApp chat mock. Visual only. */
-export function WhatsAppPreview({ messages, title = 'Vital Care Homeopathy', className = '' }: { messages: string[]; title?: string; className?: string }) {
+export function WhatsAppPreview({ messages, title = 'VitalCare Homeopathy', className = '' }: { messages: string[]; title?: string; className?: string }) {
   return (
     <div className={`mx-auto w-full max-w-[320px] rounded-[44px] bg-charcoal p-2.5 shadow-lift ${className}`}>
       <div className="overflow-hidden rounded-[36px] bg-[#efeae2]">

@@ -93,7 +93,7 @@ export default function DashboardShell({ groups, label, user, notifications, bas
           <div className="flex h-16 items-center gap-3 px-4 sm:px-8">
             <button onClick={() => setMobile(true)} className="grid h-10 w-10 place-items-center rounded-xl bg-white ring-1 ring-charcoal/5 lg:hidden" aria-label="Open menu"><Menu className="h-4 w-4" /></button>
             <div className="hidden min-w-0 sm:block">
-              <div className="text-[11px] text-muted">{label}</div>
+              <div className="flex items-center gap-2 text-[11px] text-muted">{label}<span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10px] text-[#8a6d35]">Demo data</span></div>
               <div className="truncate font-serif text-lg leading-tight text-forest">{current?.label ?? 'Overview'}</div>
             </div>
             <label className="relative ml-auto hidden md:block">

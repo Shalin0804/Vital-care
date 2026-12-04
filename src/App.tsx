@@ -4,10 +4,10 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import SiteLayout from './layouts/SiteLayout'
 import Home from './pages/site/Home'
 import About from './pages/site/About'
-import { DoctorDetail, DoctorsPage } from './pages/site/Doctors'
+import DoctorPage from './pages/site/Doctor'
 import { TreatmentDetail, TreatmentsPage } from './pages/site/Treatments'
-import { BlogDetail, BlogPage, BookPage, ContactPage, TestimonialsPage } from './pages/site/Misc'
-import { AdminLogin, PatientLogin, PatientRegister } from './pages/site/Auth'
+import { BlogDetail, BlogPage, BookPage, ContactPage, StoriesPage } from './pages/site/Misc'
+import { AdminLogin, ForgotPassword, PatientLogin, PatientRegister } from './pages/site/Auth'
 import * as P from './pages/portal/Portal'
 import { AdminAppointments, AdminCalendar, AdminDashboard, AdminLayout, AdminPatientDetail, AdminPatients } from './pages/admin/AdminCore'
 import { AdminContent, AdminDoctors, AdminPrescriptions, AdminReports, AdminSettings, AdminTreatments, AdminWhatsApp } from './pages/admin/AdminManage'
@@ -20,7 +20,8 @@ function ScrollTop() {
 }
 
 function Preloader() {
-  const [show, setShow] = useState(true)
+  // Brand reveal only when landing on the homepage; deep links open instantly.
+  const [show, setShow] = useState(() => window.location.pathname === '/')
   useEffect(() => { const t = setTimeout(() => setShow(false), 1600); return () => clearTimeout(t) }, [])
   return (
     <AnimatePresence>
@@ -32,7 +33,7 @@ function Preloader() {
                 initial={{ pathLength: 0, fill: 'rgba(232,225,211,0)' }} animate={{ pathLength: 1, fill: 'rgba(232,225,211,1)' }} transition={{ pathLength: { duration: 1, ease }, fill: { delay: 0.8, duration: 0.5 } }} />
               <motion.path d="M12 7.5V21" stroke="#254C3A" strokeWidth="1" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 1, duration: 0.4 }} />
             </motion.svg>
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.8, ease }} className="mt-5 font-serif text-3xl tracking-tight">Vital Care</motion.div>
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.8, ease }} className="mt-5 font-serif text-3xl tracking-tight">VitalCare</motion.div>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }} className="mt-1 text-[10px] uppercase tracking-[0.4em] text-sage-light">Homeopathy</motion.div>
           </div>
         </motion.div>
@@ -50,18 +51,20 @@ export default function App() {
         <Route element={<SiteLayout />}>
           <Route index element={<Home />} />
           <Route path="about" element={<About />} />
-          <Route path="doctors" element={<DoctorsPage />} />
-          <Route path="doctors/:slug" element={<DoctorDetail />} />
+          <Route path="doctor" element={<DoctorPage />} />
+          <Route path="doctors/*" element={<Navigate to="/doctor" replace />} />
           <Route path="treatments" element={<TreatmentsPage />} />
           <Route path="treatments/:slug" element={<TreatmentDetail />} />
           <Route path="book" element={<BookPage />} />
           <Route path="blog" element={<BlogPage />} />
           <Route path="blog/:slug" element={<BlogDetail />} />
-          <Route path="testimonials" element={<TestimonialsPage />} />
+          <Route path="stories" element={<StoriesPage />} />
+          <Route path="testimonials" element={<Navigate to="/stories" replace />} />
           <Route path="contact" element={<ContactPage />} />
         </Route>
         <Route path="login" element={<PatientLogin />} />
         <Route path="register" element={<PatientRegister />} />
+        <Route path="forgot-password" element={<ForgotPassword />} />
         <Route path="admin/login" element={<AdminLogin />} />
 
         <Route path="portal" element={<P.PortalLayout />}>

@@ -10,7 +10,8 @@ import BookingFlow from '../../components/BookingFlow'
 import { WhatsAppPreview } from '../../components/WhatsAppPreview'
 import { Badge, Button, Counter, Modal, Tabs, Toggle, cx, ease, fmtDate, useToast } from '../../components/ui'
 import { Donut } from '../../components/charts'
-import { IMAGES, appointments, currentPatient as me, doctors, notifications, prescriptions, timeline } from '../../data/mock'
+import { IMAGES, appointments, currentPatient as me, notifications, prescriptions, timeline } from '../../data/mock'
+import { doctor } from '../../data/clinic'
 
 const groups: NavGroup[] = [
   { items: [{ to: '/portal', label: 'Overview', icon: LayoutGrid, end: true }, { to: '/portal/book', label: 'Book Appointment', icon: CalendarPlus }] },
@@ -20,19 +21,19 @@ const groups: NavGroup[] = [
 ]
 
 const mine = appointments.filter(a => a.patientId === me.id)
-const upcoming = [mine.find(a => a.date === '2026-12-09')!, { ...appointments[11], doctor: 'Dr. Meera Iyer', date: '2027-01-08', id: 'APT-2060', type: 'Wellness review', status: 'Pending' as const }]
+const upcoming = [mine.find(a => a.date === '2026-12-09')!, { ...appointments[11], doctor: doctor.name, date: '2027-01-08', id: 'APT-2060', type: 'Wellness review', status: 'Pending' as const }]
 const past = [
   { ...mine[0] },
   { ...mine[0], id: 'APT-1988', date: '2026-11-06', time: '10:15' },
-  { ...mine[0], id: 'APT-1921', date: '2026-10-09', time: '11:45', doctor: 'Dr. Rohan Kapoor' },
-  { ...mine[0], id: 'APT-1850', date: '2026-09-11', time: '09:30', type: 'New consultation' },
+  { ...mine[0], id: 'APT-1921', date: '2026-10-09', time: '11:45', location: 'Online' as const },
+  { ...mine[0], id: 'APT-1850', date: '2026-09-11', time: '10:00', type: 'New consultation' },
 ]
 const myRx = prescriptions.filter(p => p.patient === me.name)
 
 export function PortalLayout() {
   return (
     <DashboardShell groups={groups} label="Patient Portal" base="/portal" logoutTo="/login"
-      user={{ name: me.name, role: `Patient · ${me.id}`, photo: me.photo }}
+      user={{ name: me.name, role: `Patient · ${me.id}`,  }}
       notifications={notifications.filter(n => !n.read)}
       sidebarFooter={
         <div className="relative overflow-hidden rounded-2xl bg-forest p-5 text-ivory">
@@ -40,7 +41,7 @@ export function PortalLayout() {
           <div className="relative">
             <MessageCircle className="h-5 w-5 text-sage-light" />
             <p className="mt-3 font-serif text-lg leading-snug">Need help between visits?</p>
-            <a href="#" className="mt-3 inline-flex items-center gap-1.5 text-xs text-sage-light">Chat with care team →</a>
+            <a href="https://wa.me/message/JOYKOPLKM57QI1" target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-xs text-sage-light">Chat on WhatsApp →</a>
           </div>
         </div>
       } />
@@ -50,7 +51,7 @@ export function PortalLayout() {
 /* ---------------- Overview ---------------- */
 export function PortalOverview() {
   const next = upcoming[0]
-  const doc = doctors.find(d => d.name === next.doctor)!
+  const doc = doctor
   return (
     <div className="space-y-6">
       {/* Welcome */}
@@ -79,10 +80,10 @@ export function PortalOverview() {
               <span className="text-xs uppercase tracking-widest text-sage">Dec</span><span className="font-serif text-5xl leading-none">09</span><span className="text-xs text-muted">Wednesday</span>
             </div>
             <div>
-              <div className="flex items-center gap-3"><img src={doc.photo} alt="" className="h-11 w-11 rounded-full object-cover" /><div><div className="font-serif text-xl text-forest">{doc.name}</div><div className="text-xs text-muted">{doc.specialty}</div></div></div>
+              <div className="flex items-center gap-3"><img src={doc.photo} alt="" className="h-11 w-11 rounded-full object-cover object-[58%_47%]" /><div><div className="font-serif text-xl text-forest">{doc.name}</div><div className="text-xs text-muted">{doc.qualification} · {doc.role}</div></div></div>
               <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
                 <span className="flex items-center gap-2"><Clock className="h-4 w-4 text-sage" />{next.time} AM · 30 min</span>
-                <span className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sage" />{next.mode}, Room 2</span>
+                <span className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sage" />{next.location}</span>
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
                 <Button size="sm" to="/portal/upcoming">Manage</Button>
@@ -113,7 +114,7 @@ export function PortalOverview() {
           <div className="mt-6 flex items-center gap-6">
             <Donut parts={[{ v: 70, color: '#254C3A', label: 'done' }, { v: 30, color: '#E8E1D3', label: 'left' }]} size={130} label="70%" sub="Phase 2 of 3" />
             <div className="flex-1 space-y-3">
-              {[['Itching & redness', 78], ['Sleep quality', 85], ['Skin dryness', 62]].map(([k, v]) => (
+              {[['Energy levels', 74], ['Sleep quality', 82], ['TSH trend', 66]].map(([k, v]) => (
                 <div key={k as string}>
                   <div className="flex justify-between text-sm"><span className="text-forest">{k}</span><span className="text-muted">{v}%</span></div>
                   <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-beige/70"><motion.div className="h-full rounded-full bg-gradient-to-r from-sage to-forest" initial={{ width: 0 }} animate={{ width: `${v}%` }} transition={{ duration: 1.2, ease, delay: 0.3 }} /></div>
@@ -135,7 +136,7 @@ export function PortalOverview() {
           <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-sage/20 blur-2xl" />
           <span className="relative grid h-11 w-11 place-items-center rounded-full bg-white text-forest"><RefreshCw className="h-5 w-5" /></span>
           <h3 className="relative mt-5 text-2xl text-forest">Follow-up due in 5 days</h3>
-          <p className="relative mt-2 text-sm text-muted">Dr. Mehra would like to review your progress after 4 weeks of Sulphur 200C.</p>
+          <p className="relative mt-2 text-sm text-muted">Dr. Sarvaiya would like to review your progress after 4 weeks of Calcarea Carbonica 200C.</p>
           <div className="relative mt-5 flex items-center gap-2 rounded-2xl bg-white/70 p-3 text-xs text-forest"><MessageCircle className="h-4 w-4 text-[#25D366]" />WhatsApp reminder set for Dec 08, 6 PM</div>
           <Button to="/portal/reminders" variant="outline" size="sm" className="relative mt-5">Reminder settings</Button>
         </div>
@@ -149,7 +150,7 @@ export function PortalOverview() {
             {myRx.slice(0, 3).map(r => (
               <div key={r.id} className="flex items-center gap-4 py-4">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sage/15 text-forest"><Pill className="h-5 w-5" /></span>
-                <div className="min-w-0 flex-1"><div className="font-medium text-forest">{r.remedy} <span className="text-sage">{r.potency}</span></div><div className="truncate text-xs text-muted">{r.dosage} · {r.duration}</div></div>
+                <div className="min-w-0 flex-1"><div className="font-medium text-forest">{r.medicines[0].remedy} <span className="text-sage">{r.medicines[0].potency}</span></div><div className="truncate text-xs text-muted">{r.medicines[0].dosage} · {r.medicines[0].duration}</div></div>
                 <Badge>{r.status}</Badge>
               </div>
             ))}
@@ -159,7 +160,7 @@ export function PortalOverview() {
         <div className="card p-6 sm:p-8">
           <h2 className="text-2xl text-forest">Quick actions</h2>
           <div className="mt-5 grid grid-cols-2 gap-3">
-            {[[CalendarPlus, 'Book visit', '/portal/book'], [Video, 'Video consult', '/portal/book'], [FileText, 'Download records', '/portal/medical-history'], [MessageCircle, 'Reminders', '/portal/reminders']].map(([I, l, to]) => {
+            {[[CalendarPlus, 'Book visit', '/portal/book'], [Video, 'Online consult', '/portal/book'], [FileText, 'Download records', '/portal/medical-history'], [MessageCircle, 'Reminders', '/portal/reminders']].map(([I, l, to]) => {
               const Icon = I as typeof Video
               return (
                 <Link key={l as string} to={to as string} className="group flex flex-col gap-4 rounded-2xl bg-ivory p-4 ring-1 ring-charcoal/5 transition hover:-translate-y-0.5 hover:bg-forest hover:text-ivory">
@@ -181,7 +182,7 @@ export function PortalBook() {
 
 /* ---------------- Appointments ---------------- */
 function ApptRow({ a, actions }: { a: typeof upcoming[number]; actions?: boolean }) {
-  const doc = doctors.find(d => d.name === a.doctor)
+  const doc = doctor
   const [cancel, setCancel] = useState(false)
   const toast = useToast()
   const d = new Date(a.date + 'T00:00')
@@ -195,7 +196,7 @@ function ApptRow({ a, actions }: { a: typeof upcoming[number]; actions?: boolean
         <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
           <span className="flex items-center gap-2">{doc && <img src={doc.photo} alt="" className="h-6 w-6 rounded-full object-cover" />}{a.doctor}</span>
           <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" />{a.time}</span>
-          <span className="flex items-center gap-1.5">{a.mode === 'Video' ? <Video className="h-3.5 w-3.5" /> : <MapPin className="h-3.5 w-3.5" />}{a.mode}</span>
+          <span className="flex items-center gap-1.5">{a.location === 'Online' ? <Video className="h-3.5 w-3.5" /> : <MapPin className="h-3.5 w-3.5" />}{a.location}</span>
           <span className="text-xs">{a.id}</span>
         </div>
       </div>
@@ -225,11 +226,11 @@ export function PortalUpcoming() {
 }
 
 export function PortalHistory() {
-  const [f, setF] = useState<'All' | 'In-clinic' | 'Video'>('All')
-  const list = past.filter(a => f === 'All' || a.mode === f)
+  const [f, setF] = useState<'All' | 'In clinic' | 'Online'>('All')
+  const list = past.filter(a => f === 'All' || (f === 'Online') === (a.location === 'Online'))
   return (
     <>
-      <DashHeader title="Appointment history" text={`${past.length} completed consultations since September 2026.`} actions={<Tabs tabs={['All', 'In-clinic', 'Video'] as const} value={f} onChange={setF} />} />
+      <DashHeader title="Appointment history" text={`${past.length} completed consultations since September 2026.`} actions={<Tabs tabs={['All', 'In clinic', 'Online'] as const} value={f} onChange={setF} />} />
       <div className="space-y-4">{list.length ? list.map(a => <ApptRow key={a.id} a={a} />) : <p className="card p-10 text-center text-muted">No appointments in this filter.</p>}</div>
     </>
   )
@@ -251,17 +252,17 @@ export function PortalPrescriptions() {
               <span className={cx('grid h-12 w-12 place-items-center rounded-2xl', r.status === 'Active' ? 'bg-ivory/10' : 'bg-sage/15 text-forest')}><Pill className="h-5 w-5" /></span>
               <span className={cx('text-xs', r.status === 'Active' ? 'text-sage-light' : 'text-muted')}>{r.id} · {fmtDate(r.date)}</span>
             </div>
-            <div className="mt-6 font-serif text-3xl">{r.remedy} <span className={r.status === 'Active' ? 'text-sage-light' : 'text-sage'}>{r.potency}</span></div>
-            <div className={cx('mt-2 text-sm', r.status === 'Active' ? 'text-ivory/70' : 'text-muted')}>{r.dosage} · {r.duration}</div>
+            <div className="mt-6 font-serif text-3xl">{r.medicines[0].remedy} <span className={r.status === 'Active' ? 'text-sage-light' : 'text-sage'}>{r.medicines[0].potency}</span>{r.medicines.length > 1 && <span className="ml-2 align-middle font-sans text-xs opacity-60">+{r.medicines.length - 1} more</span>}</div>
+            <div className={cx('mt-2 text-sm', r.status === 'Active' ? 'text-ivory/70' : 'text-muted')}>{r.medicines[0].dosage} · {r.medicines[0].duration}</div>
             <div className={cx('mt-5 flex items-center justify-between border-t pt-4 text-xs', r.status === 'Active' ? 'border-ivory/15 text-ivory/60' : 'border-charcoal/5 text-muted')}><span>{r.doctor}</span><span>{r.status === 'Active' ? '● Active' : 'Completed'}</span></div>
           </motion.button>
         ))}
       </div>
-      <Modal open={!!sel} onClose={() => setSel(null)} title={sel ? `${sel.remedy} ${sel.potency}` : ''}>
+      <Modal open={!!sel} onClose={() => setSel(null)} title={sel ? `Prescription ${sel.id}` : ''}>
         {sel && (
           <div>
             <dl className="grid grid-cols-2 gap-4 text-sm">
-              {[['Prescribed', fmtDate(sel.date)], ['By', sel.doctor], ['Dosage', sel.dosage], ['Duration', sel.duration], ['Reference', sel.id], ['Status', sel.status]].map(([k, v]) => <div key={k} className="rounded-2xl bg-white p-3 ring-1 ring-charcoal/5"><dt className="text-xs text-muted">{k}</dt><dd className="mt-1 text-forest">{v}</dd></div>)}
+              {[['Prescribed', fmtDate(sel.date)], ['By', sel.doctor], ['Reference', sel.id], ['Status', sel.status]].map(([k, v]) => <div key={k} className="rounded-2xl bg-white p-3 ring-1 ring-charcoal/5"><dt className="text-xs text-muted">{k}</dt><dd className="mt-1 text-forest">{v}</dd></div>)}
             </dl>
             <div className="mt-4 rounded-2xl bg-beige/60 p-4 text-sm text-forest"><span className="font-medium">Doctor’s note: </span>{sel.notes}</div>
             <div className="mt-6 flex justify-end gap-2"><Button variant="outline" size="sm"><Download className="h-4 w-4" />Download PDF</Button><Button size="sm" onClick={() => setSel(null)}>Done</Button></div>
@@ -277,7 +278,7 @@ export function PortalMedical() {
   const [tab, setTab] = useState<'Overview' | 'Conditions' | 'Reports'>('Overview')
   return (
     <>
-      <DashHeader title="Medical history" text="Your health record, kept securely by Vital Care." actions={<Button size="sm" variant="outline"><Download className="h-4 w-4" />Export records</Button>} />
+      <DashHeader title="Medical history" text="Your health record, kept securely by VitalCare (demo data)." actions={<Button size="sm" variant="outline"><Download className="h-4 w-4" />Export records</Button>} />
       <Tabs tabs={['Overview', 'Conditions', 'Reports'] as const} value={tab} onChange={setTab} />
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} className="mt-6">
@@ -301,7 +302,7 @@ export function PortalMedical() {
           )}
           {tab === 'Conditions' && (
             <div className="card divide-y divide-charcoal/5">
-              {[['Atopic eczema', 'Since 2018', 'Under treatment', Activity], ['Seasonal allergic rhinitis', 'Since 2015', 'Managed', Sparkles], ['Iron deficiency', '2023', 'Resolved', HeartPulse]].map(([c, s, st, I]) => {
+              {[['Hypothyroidism', 'Since 2024', 'Under treatment', Activity], ['Seasonal allergic rhinitis', 'Since 2019', 'Managed', Sparkles], ['Iron deficiency', '2023', 'Resolved', HeartPulse]].map(([c, s, st, I]) => {
                 const Icon = I as typeof Activity
                 return <div key={c as string} className="flex items-center gap-4 p-5"><span className="grid h-11 w-11 place-items-center rounded-xl bg-sage/15 text-forest"><Icon className="h-5 w-5" /></span><div className="flex-1"><div className="font-medium text-forest">{c as string}</div><div className="text-xs text-muted">{s as string}</div></div><Badge tone={st === 'Resolved' ? 'Completed' : st === 'Managed' ? 'Active' : 'Pending'}>{st as string}</Badge></div>
               })}
@@ -324,7 +325,7 @@ export function PortalMedical() {
 export function PortalTimeline() {
   return (
     <>
-      <DashHeader title="Treatment timeline" text="Your journey with eczema care, from first consultation onward." />
+      <DashHeader title="Treatment timeline" text="Your thyroid care journey, from first consultation onward. (Demo data)" />
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="card p-6 sm:p-10">
           <div className="relative">
@@ -343,7 +344,7 @@ export function PortalTimeline() {
         </div>
         <div className="space-y-4">
           <div className="rounded-3xl bg-forest p-6 text-ivory"><div className="text-xs uppercase tracking-[0.2em] text-sage-light">Overall improvement</div><div className="mt-3 font-serif text-6xl"><Counter to={70} suffix="%" /></div><p className="mt-2 text-sm text-ivory/60">Based on symptom scores at each follow-up.</p></div>
-          <div className="card p-6"><div className="text-xs uppercase tracking-[0.2em] text-sage">Treating doctor</div><div className="mt-4 flex items-center gap-3"><img src={doctors[0].photo} alt="" className="h-12 w-12 rounded-full object-cover" /><div><div className="font-serif text-lg text-forest">{doctors[0].name}</div><div className="text-xs text-muted">{doctors[0].specialty}</div></div></div></div>
+          <div className="card p-6"><div className="text-xs uppercase tracking-[0.2em] text-sage">Treating doctor</div><div className="mt-4 flex items-center gap-3"><img src={doctor.photo} alt="" className="h-12 w-12 rounded-full object-cover object-[58%_47%]" /><div><div className="font-serif text-lg text-forest">{doctor.name}</div><div className="text-xs text-muted">{doctor.qualification} · {doctor.role}</div></div></div></div>
           <div className="card p-6"><div className="text-xs uppercase tracking-[0.2em] text-sage">Plan</div><p className="mt-3 text-sm text-muted">Estimated 3 more months to maintenance phase, with monthly reviews.</p></div>
         </div>
       </div>
@@ -388,9 +389,11 @@ export function PortalReminders() {
   const toast = useToast()
   const set = (k: keyof typeof prefs) => (v: boolean) => setPrefs({ ...prefs, [k]: v })
   const msgs = !enabled ? [] : [
-    prefs.appt && `Hello Priya 🌿\nReminder: your appointment with Dr. Ananya Mehra is ${timing === '1 hour before' ? 'in 1 hour' : timing === '2 hours before' ? 'in 2 hours' : 'tomorrow'} at 11:00 AM.\nReply 1 to confirm.`,
-    prefs.followup && `Hi Priya, your follow-up is due in ${fuDays}. Book in one tap: vitalcare.in/book`,
-    prefs.dose && 'Time for your remedy: Sulphur 200C 💊\nAvoid strong flavours 30 min before & after.',
+    prefs.appt && `Hello Riya!\n\nThis is a friendly reminder from VitalCare Homeopathy Clinic.\n\nYour appointment is ${timing === '2 hours before' ? 'in 2 hours' : 'tomorrow'}:\n\nDate: 09 Dec 2026\nTime: 11:00 AM\n\nWe look forward to seeing you.\n\nThank you!`,
+    prefs.followup && `Hello Riya!
+
+Your follow-up with Dr. Jay Sarvaiya is due in ${fuDays}. Reply here or call +91 92653 98097 to book.`,
+    prefs.dose && `Time for your remedy: Calcarea Carbonica 200C.\nAvoid strong flavours 30 min before & after.`,
   ].filter(Boolean) as string[]
 
   return (
@@ -412,7 +415,7 @@ export function PortalReminders() {
                 <Pref label="Booking confirmation" desc="Instant confirmation when you book or reschedule" on={prefs.confirm} set={set('confirm')} />
               </div>
               <div className="mt-5"><div className="label">Reminder timing</div>
-                <div className="flex flex-wrap gap-2">{['1 hour before', '2 hours before', '24 hours before', '48 hours before'].map(t => <button key={t} onClick={() => setTiming(t)} className={cx('rounded-full px-4 py-2 text-sm transition', timing === t ? 'bg-forest text-ivory' : 'ring-1 ring-charcoal/10 hover:ring-sage')}>{t}</button>)}</div>
+                <div className="flex flex-wrap gap-2">{['24 hours before', '2 hours before', 'Both'].map(t => <button key={t} onClick={() => setTiming(t)} className={cx('rounded-full px-4 py-2 text-sm transition', timing === t ? 'bg-forest text-ivory' : 'ring-1 ring-charcoal/10 hover:ring-sage')}>{t}</button>)}</div>
               </div>
             </div>
             <div className="card p-6">
@@ -458,9 +461,9 @@ export function PortalProfile() {
         <div className="card overflow-hidden">
           <div className="h-28 bg-gradient-to-br from-forest to-sage" />
           <div className="-mt-14 p-6 text-center">
-            <img src={me.photo} alt="" className="mx-auto h-28 w-28 rounded-full object-cover ring-4 ring-white" />
+            <div className="mx-auto grid h-28 w-28 place-items-center rounded-full bg-beige font-serif text-4xl text-forest ring-4 ring-white">{me.name.split(' ').map(x => x[0]).join('')}</div>
             <h2 className="mt-4 text-2xl text-forest">{me.name}</h2>
-            <p className="text-sm text-muted">Patient since Sep 2026 · {me.id}</p>
+            <p className="text-sm text-muted">Patient since Sep 2026 · Demo · {me.id}</p>
             <div className="mt-6 grid grid-cols-3 divide-x divide-charcoal/5 rounded-2xl bg-ivory py-3 text-center">
               <div><div className="font-serif text-xl text-forest">{me.visits}</div><div className="text-[11px] text-muted">Visits</div></div>
               <div><div className="font-serif text-xl text-forest">{me.age}</div><div className="text-[11px] text-muted">Age</div></div>
@@ -472,15 +475,15 @@ export function PortalProfile() {
         <form onSubmit={e => { e.preventDefault(); toast.show('Profile updated') }} className="card p-6 sm:p-8">
           <h3 className="text-xl text-forest">Personal information</h3>
           <div className="mt-6 grid gap-5 sm:grid-cols-2">
-            {[['Full name', me.name], ['Email', me.email], ['WhatsApp', me.phone], ['Date of birth', '1992-03-14', 'date'], ['City', 'Mumbai'], ['Occupation', 'Architect']].map(([l, v, t]) => (
+            {[['Full name', me.name], ['Email', me.email], ['WhatsApp', me.phone], ['Date of birth', '1997-03-14', 'date'], ['City', me.city], ['Occupation', 'Teacher']].map(([l, v, t]) => (
               <div key={l}><label className="label" htmlFor={`p-${l}`}>{l}</label><input id={`p-${l}`} type={t ?? 'text'} defaultValue={v} className="input" /></div>
             ))}
-            <div className="sm:col-span-2"><label className="label" htmlFor="p-addr">Address</label><textarea id="p-addr" rows={2} defaultValue="14 Seaview Apartments, Bandra West, Mumbai 400050" className="input resize-none" /></div>
+            <div className="sm:col-span-2"><label className="label" htmlFor="p-addr">Address</label><textarea id="p-addr" rows={2} defaultValue="Demo address, Nana Mauva Road, Rajkot 360005" className="input resize-none" /></div>
           </div>
           <h3 className="mt-10 text-xl text-forest">Emergency contact</h3>
           <div className="mt-6 grid gap-5 sm:grid-cols-2">
-            <div><label className="label" htmlFor="p-ec">Name</label><input id="p-ec" defaultValue="Arjun Sharma (Spouse)" className="input" /></div>
-            <div><label className="label" htmlFor="p-ecp">Phone</label><input id="p-ecp" defaultValue="+91 98200 44556" className="input" /></div>
+            <div><label className="label" htmlFor="p-ec">Name</label><input id="p-ec" defaultValue="Demo contact (Spouse)" className="input" /></div>
+            <div><label className="label" htmlFor="p-ecp">Phone</label><input id="p-ecp" defaultValue="+91 90000 00000" className="input" /></div>
           </div>
           <div className="mt-8 flex justify-end gap-2"><Button type="button" variant="ghost">Cancel</Button><Button>Save changes</Button></div>
         </form>

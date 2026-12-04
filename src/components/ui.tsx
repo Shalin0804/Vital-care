@@ -10,17 +10,8 @@ export const ease = [0.22, 1, 0.36, 1] as const
 /* ---------- Brand ---------- */
 export function Logo({ light = false, className = '' }: { light?: boolean; className?: string }) {
   return (
-    <Link to="/" className={cx('group inline-flex items-center gap-2.5', className)} aria-label="Vital Care home">
-      <span className={cx('grid h-9 w-9 place-items-center rounded-full transition-transform duration-500 group-hover:rotate-[20deg]', light ? 'bg-ivory/10 ring-1 ring-ivory/30' : 'bg-forest')}>
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
-          <path d="M12 3c-4.2 3.4-5 8.4-2.5 12.6.9 1.5 1.7 2.4 2.5 2.4s1.6-.9 2.5-2.4C17 11.4 16.2 6.4 12 3z" fill={light ? '#FAF9F4' : '#E8E1D3'} />
-          <path d="M12 7.5V21" stroke={light ? '#254C3A' : '#254C3A'} strokeWidth="1.2" />
-        </svg>
-      </span>
-      <span className={cx('leading-none', light ? 'text-ivory' : 'text-forest')}>
-        <span className="block font-serif text-xl tracking-tight">Vital Care</span>
-        <span className={cx('block text-[9px] uppercase tracking-[0.32em]', light ? 'text-ivory/60' : 'text-sage')}>Homeopathy</span>
-      </span>
+    <Link to="/" className={cx('inline-flex shrink-0 items-center', className)} aria-label="VitalCare Homeopathy Clinic — home">
+      <img src={light ? '/clinic/logo-light.png' : '/clinic/logo.png'} alt="VitalCare Homeopathy Clinic" className="h-9 w-auto sm:h-10" />
     </Link>
   )
 }
@@ -126,7 +117,7 @@ export function Stars({ n = 5, className }: { n?: number; className?: string }) 
 const badgeTones: Record<string, string> = {
   Confirmed: 'bg-sage/15 text-forest', Completed: 'bg-forest text-ivory', Pending: 'bg-gold/15 text-[#8a6d35]',
   Cancelled: 'bg-red-50 text-red-700', 'In Progress': 'bg-sky-50 text-sky-700', Active: 'bg-sage/15 text-forest',
-  'Follow-up due': 'bg-gold/15 text-[#8a6d35]', Read: 'bg-sage/15 text-forest', Delivered: 'bg-sky-50 text-sky-700', Failed: 'bg-red-50 text-red-700',
+  'Follow-up due': 'bg-gold/15 text-[#8a6d35]', Read: 'bg-sage/15 text-forest', Delivered: 'bg-sage/15 text-forest', Failed: 'bg-red-50 text-red-700', Rejected: 'bg-red-50 text-red-700', Demo: 'bg-gold/15 text-[#8a6d35]',
 }
 export function Badge({ children, tone }: { children: ReactNode; tone?: string }) {
   const key = tone ?? String(children)
